@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { HealthDataProvider } from './context/HealthDataContext'
 import MoodTracker from './modules/MoodTracker'
+import WaterTracker from './modules/WaterTracker'
 import DailyGraph from './components/DailyGraph'
 import WeeklyGraph from './components/WeeklyGraph'
 import HistoryView from './components/HistoryView'
 import FileManager from './components/FileManager'
+import ThemeSwitcher from './components/ThemeSwitcher'
+import './themes.css'
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -13,13 +16,16 @@ function App() {
     <HealthDataProvider>
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
         <div className="container mx-auto px-4 py-8 max-w-7xl">
-          <header className="mb-8">
-            <h1 className="text-4xl font-bold text-gray-800 mb-2">
-              Mood Tracking App
-            </h1>
-            <p className="text-gray-600">
-              Track how you feel over time with a simple 1–5 mood scale
-            </p>
+          <header className="mb-8 flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-4xl font-bold text-gray-800 mb-2">
+                Mood Tracking App
+              </h1>
+              <p className="text-gray-600">
+                Track how you feel over time with a simple 1–5 mood scale
+              </p>
+            </div>
+            <ThemeSwitcher />
           </header>
 
           <div className="mb-6 border-b border-gray-200">
@@ -33,6 +39,16 @@ function App() {
                 }`}
               >
                 Dashboard
+              </button>
+              <button
+                onClick={() => setActiveTab('water')}
+                className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'water'
+                    ? 'border-indigo-500 text-indigo-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                Water
               </button>
               <button
                 onClick={() => setActiveTab('history')}
@@ -65,6 +81,10 @@ function App() {
                 <WeeklyGraph />
               </div>
             </div>
+          )}
+
+          {activeTab === 'water' && (
+            <WaterTracker />
           )}
 
           {activeTab === 'history' && (

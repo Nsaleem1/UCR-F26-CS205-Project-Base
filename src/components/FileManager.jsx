@@ -61,7 +61,7 @@ function FileManager() {
 
   const handleClear = () => {
     if (window.confirm('Are you sure you want to clear all data? This cannot be undone.')) {
-      importData(JSON.stringify({ moodEntries: [] }))
+      importData(JSON.stringify({ moodEntries: [], waterEntries: [] }))
       setImportText('')
       setImportSuccess(true)
       setTimeout(() => setImportSuccess(false), 3000)
@@ -81,23 +81,23 @@ function FileManager() {
             Data is automatically saved to a file whenever you make changes.
           </p>
           {fileHandle ? (
-            <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-              <p className="text-sm text-green-700">
+            <div className="fm-alert-ok mb-3 p-3 border rounded-lg">
+              <p className="text-sm">
                 <strong>Auto-save enabled:</strong> {fileHandle.name || 'File selected'}
               </p>
               {fileStatus === 'saving' && (
-                <p className="text-xs text-green-600 mt-1">Saving...</p>
+                <p className="text-xs mt-1">Saving...</p>
               )}
               {fileStatus === 'saved' && (
-                <p className="text-xs text-green-600 mt-1">Saved successfully!</p>
+                <p className="text-xs mt-1">Saved successfully!</p>
               )}
               {fileStatus === 'error' && (
-                <p className="text-xs text-red-600 mt-1">Error saving to file</p>
+                <p className="text-xs mt-1" style={{ color: 'var(--err-text)' }}>Error saving to file</p>
               )}
             </div>
           ) : (
-            <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-700">
+            <div className="fm-alert-info mb-3 p-3 border rounded-lg">
+              <p className="text-sm">
                 File will be set up automatically on first use. Your data is saved to browser storage.
               </p>
             </div>
@@ -123,7 +123,7 @@ function FileManager() {
                   setTimeout(() => setImportSuccess(false), 3000)
                 }
               }}
-              className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              className="fm-btn-blue flex-1 py-2 px-4 rounded-lg transition-colors font-medium"
             >
               Load from File
             </button>
@@ -159,7 +159,7 @@ function FileManager() {
             />
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="w-full bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition-colors font-medium mb-2"
+              className="fm-btn-neutral w-full py-2 px-4 rounded-lg transition-colors font-medium mb-2"
             >
               Select JSON File
             </button>
@@ -173,7 +173,7 @@ function FileManager() {
               id="importText"
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder='{"moodEntries": [...] }'
+              placeholder='{"moodEntries": [...], "waterEntries": [...] }'
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm"
               rows="8"
             />
@@ -182,27 +182,27 @@ function FileManager() {
           <div className="flex gap-2">
             <button
               onClick={() => handleImport()}
-              className="flex-1 bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 transition-colors font-medium"
+              className="fm-btn-ok flex-1 py-2 px-4 rounded-lg transition-colors font-medium"
             >
               Import Data
             </button>
             <button
               onClick={handleClear}
-              className="flex-1 bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition-colors font-medium"
+              className="fm-btn-err flex-1 py-2 px-4 rounded-lg transition-colors font-medium"
             >
               Clear All Data
             </button>
           </div>
 
           {importError && (
-            <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm text-red-600">{importError}</p>
+            <div className="fm-alert-err mt-2 p-3 border rounded-lg">
+              <p className="text-sm">{importError}</p>
             </div>
           )}
 
           {importSuccess && (
-            <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
-              <p className="text-sm text-green-600">Data imported successfully!</p>
+            <div className="fm-alert-ok mt-2 p-3 border rounded-lg">
+              <p className="text-sm">Data imported successfully!</p>
             </div>
           )}
         </div>
@@ -210,7 +210,7 @@ function FileManager() {
         <div className="border-t border-gray-200 pt-4">
           <h3 className="text-lg font-medium text-gray-700 mb-2">Data Format</h3>
           <p className="text-xs text-gray-600 mb-2">
-            Your JSON file should follow this structure:
+            Your JSON file should follow this structure (waterEntries is optional):
           </p>
           <pre className="bg-gray-50 p-3 rounded text-xs overflow-x-auto">
 {`{
@@ -220,6 +220,15 @@ function FileManager() {
       "mood": 4,
       "timestamp": "2024-01-15T12:00:00.000Z",
       "time": "12:00 PM",
+      "date": "1/15/2024"
+    }
+  ],
+  "waterEntries": [
+    {
+      "id": 1234567891,
+      "oz": 8,
+      "timestamp": "2024-01-15T12:30:00.000Z",
+      "time": "12:30 PM",
       "date": "1/15/2024"
     }
   ]

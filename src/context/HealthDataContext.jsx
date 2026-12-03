@@ -4,8 +4,29 @@ import { createFile, openFile, writeFile, readFile } from '../utils/fileOperatio
 
 const HealthDataContext = createContext()
 
+// Water entries get their own localStorage key so utils/storage.js stays untouched
+const WATER_KEY = 'waterEntries'
+
+function loadWater() {
+  try {
+    const raw = localStorage.getItem(WATER_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+function saveWater(entries) {
+  try {
+    localStorage.setItem(WATER_KEY, JSON.stringify(entries))
+  } catch (error) {
+    console.error('Error saving water entries:', error)
+  }
+}
+
 export function HealthDataProvider({ children }) {
   const [moodEntries, setMoodEntries] = useState([])
+  const [waterEntries, setWaterEntries] = useState(loadWater)
   const [isLoaded, setIsLoaded] = useState(false)
   const [fileHandle, setFileHandle] = useState(null)
   const [fileStatus, setFileStatus] = useState('none') // 'none', 'saving', 'saved', 'error'
@@ -38,6 +59,11 @@ export function HealthDataProvider({ children }) {
             if (!storageDate || (fileDate && fileDate > storageDate)) {
               setMoodEntries(fileData.moodEntries)
               saveData(fileData.moodEntries)
+              // Older files have no water data, so only replace it when present
+              if (Array.isArray(fileData.waterEntries)) {
+                setWaterEntries(fileData.waterEntries)
+                saveWater(fileData.waterEntries)
+              }
             }
           }
         }
@@ -50,6 +76,7 @@ export function HealthDataProvider({ children }) {
           saveFileHandleInfo(handle)
           await writeFile(handle, {
             moodEntries: loaded.moodEntries,
+            waterEntries: loadWater(),
             lastSaved: new Date().toISOString()
           })
         }
@@ -63,9 +90,10 @@ export function HealthDataProvider({ children }) {
   useEffect(() => {
     if (isLoaded) {
       saveData(moodEntries)
+      saveWater(waterEntries)
       saveToFile()
     }
-  }, [moodEntries, isLoaded])
+  }, [moodEntries, waterEntries, isLoaded])
 
   async function saveToFile() {
     const handle = fileHandleRef.current
@@ -74,6 +102,7 @@ export function HealthDataProvider({ children }) {
     setFileStatus('saving')
     const success = await writeFile(handle, {
       moodEntries,
+      waterEntries,
       lastSaved: new Date().toISOString()
     })
     
@@ -109,6 +138,10 @@ export function HealthDataProvider({ children }) {
       if (data?.moodEntries) {
         setMoodEntries(data.moodEntries)
         saveData(data.moodEntries)
+        if (Array.isArray(data.waterEntries)) {
+          setWaterEntries(data.waterEntries)
+          saveWater(data.waterEntries)
+        }
         return true
       }
     }
@@ -123,13 +156,33 @@ export function HealthDataProvider({ children }) {
     setMoodEntries(moodEntries.filter(entry => entry.id !== id))
   }
 
-  const setAllData = (moodEntries) => {
+  const addWaterEntry = (oz) => {
+    const now = new Date()
+    setWaterEntries(prev => [
+      ...prev,
+      {
+        id: now.getTime(),
+        oz,
+        timestamp: now.toISOString(),
+        time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+        date: now.toLocaleDateString(),
+      },
+    ])
+  }
+
+  const deleteWaterEntry = (id) => {
+    setWaterEntries(prev => prev.filter(entry => entry.id !== id))
+  }
+
+  const setAllData = (moodEntries, waterEntries) => {
     setMoodEntries(moodEntries)
+    if (Array.isArray(waterEntries)) setWaterEntries(waterEntries)
   }
 
   const exportData = () => {
     const data = {
       moodEntries,
+      waterEntries,
       exportedAt: new Date().toISOString(),
     }
     return JSON.stringify(data, null, 2)
@@ -139,7 +192,8 @@ export function HealthDataProvider({ children }) {
     try {
       const data = JSON.parse(jsonString)
       if (data.moodEntries && Array.isArray(data.moodEntries)) {
-        setAllData(data.moodEntries)
+        // Exports made before the water tab have no waterEntries; keep current water data then
+        setAllData(data.moodEntries, data.waterEntries)
         return true
       }
       return false
@@ -155,6 +209,9 @@ export function HealthDataProvider({ children }) {
         moodEntries,
         addMoodEntry,
         deleteMoodEntry,
+        waterEntries,
+        addWaterEntry,
+        deleteWaterEntry,
         exportData,
         importData,
         setAllData,
