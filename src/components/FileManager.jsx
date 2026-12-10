@@ -61,7 +61,9 @@ function FileManager() {
 
   const handleClear = () => {
     if (window.confirm('Are you sure you want to clear all data? This cannot be undone.')) {
-      importData(JSON.stringify({ moodEntries: [], waterEntries: [] }))
+      importData(JSON.stringify({
+        moodEntries: [], waterEntries: [], sleepEntries: [], exerciseEntries: [], foodEntries: [],
+      }))
       setImportText('')
       setImportSuccess(true)
       setTimeout(() => setImportSuccess(false), 3000)
@@ -173,7 +175,7 @@ function FileManager() {
               id="importText"
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
-              placeholder='{"moodEntries": [...], "waterEntries": [...] }'
+              placeholder='{"moodEntries": [...], "waterEntries": [...], "sleepEntries": [...], "exerciseEntries": [...], "foodEntries": [...] }'
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent font-mono text-sm"
               rows="8"
             />
@@ -210,7 +212,7 @@ function FileManager() {
         <div className="border-t border-gray-200 pt-4">
           <h3 className="text-lg font-medium text-gray-700 mb-2">Data Format</h3>
           <p className="text-xs text-gray-600 mb-2">
-            Your JSON file should follow this structure (waterEntries is optional):
+            Your JSON file should follow this structure (waterEntries, sleepEntries, exerciseEntries and foodEntries are optional):
           </p>
           <pre className="bg-gray-50 p-3 rounded text-xs overflow-x-auto">
 {`{
@@ -229,6 +231,35 @@ function FileManager() {
       "oz": 8,
       "timestamp": "2024-01-15T12:30:00.000Z",
       "time": "12:30 PM",
+      "date": "1/15/2024"
+    }
+  ],
+  "sleepEntries": [
+    {
+      "id": 1234567892,
+      "hours": 7.5,
+      "timestamp": "2024-01-15T07:00:00.000Z",
+      "time": "7:00 AM",
+      "date": "1/15/2024"
+    }
+  ],
+  "exerciseEntries": [
+    {
+      "id": 1234567893,
+      "minutes": 30,
+      "activity": "Run",
+      "timestamp": "2024-01-15T17:00:00.000Z",
+      "time": "5:00 PM",
+      "date": "1/15/2024"
+    }
+  ],
+  "foodEntries": [
+    {
+      "id": 1234567894,
+      "meal": "Lunch",
+      "note": "Chicken salad",
+      "timestamp": "2024-01-15T12:15:00.000Z",
+      "time": "12:15 PM",
       "date": "1/15/2024"
     }
   ]

@@ -4,29 +4,58 @@ import { createFile, openFile, writeFile, readFile } from '../utils/fileOperatio
 
 const HealthDataContext = createContext()
 
-// Water entries get their own localStorage key so utils/storage.js stays untouched
-const WATER_KEY = 'waterEntries'
+// Everything except mood lives under its own localStorage key, so utils/storage.js stays untouched
+const EXTRA_KEYS = [
+  'waterEntries', 'sleepEntries', 'exerciseEntries', 'foodEntries',
+  'journalEntries', 'todoItems',
+]
 
-function loadWater() {
-  try {
-    const raw = localStorage.getItem(WATER_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
+function loadExtras() {
+  const out = {}
+  EXTRA_KEYS.forEach((key) => {
+    try {
+      const raw = localStorage.getItem(key)
+      out[key] = raw ? JSON.parse(raw) : []
+    } catch {
+      out[key] = []
+    }
+  })
+  return out
 }
 
-function saveWater(entries) {
-  try {
-    localStorage.setItem(WATER_KEY, JSON.stringify(entries))
-  } catch (error) {
-    console.error('Error saving water entries:', error)
+function saveExtras(extras) {
+  EXTRA_KEYS.forEach((key) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(extras[key] || []))
+    } catch (error) {
+      console.error(`Error saving ${key}:`, error)
+    }
+  })
+}
+
+// Keeps only the extra collections that are actually present (as arrays) in some data
+function pickExtras(data) {
+  const out = {}
+  EXTRA_KEYS.forEach((key) => {
+    if (Array.isArray(data?.[key])) out[key] = data[key]
+  })
+  return out
+}
+
+function makeEntry(fields) {
+  const now = new Date()
+  return {
+    id: now.getTime(),
+    ...fields,
+    timestamp: now.toISOString(),
+    time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+    date: now.toLocaleDateString(),
   }
 }
 
 export function HealthDataProvider({ children }) {
   const [moodEntries, setMoodEntries] = useState([])
-  const [waterEntries, setWaterEntries] = useState(loadWater)
+  const [extras, setExtras] = useState(loadExtras)
   const [isLoaded, setIsLoaded] = useState(false)
   const [fileHandle, setFileHandle] = useState(null)
   const [fileStatus, setFileStatus] = useState('none') // 'none', 'saving', 'saved', 'error'
@@ -59,11 +88,8 @@ export function HealthDataProvider({ children }) {
             if (!storageDate || (fileDate && fileDate > storageDate)) {
               setMoodEntries(fileData.moodEntries)
               saveData(fileData.moodEntries)
-              // Older files have no water data, so only replace it when present
-              if (Array.isArray(fileData.waterEntries)) {
-                setWaterEntries(fileData.waterEntries)
-                saveWater(fileData.waterEntries)
-              }
+              // Older files may lack some collections, so only replace the ones present
+              setExtras((prev) => ({ ...prev, ...pickExtras(fileData) }))
             }
           }
         }
@@ -76,7 +102,7 @@ export function HealthDataProvider({ children }) {
           saveFileHandleInfo(handle)
           await writeFile(handle, {
             moodEntries: loaded.moodEntries,
-            waterEntries: loadWater(),
+            ...loadExtras(),
             lastSaved: new Date().toISOString()
           })
         }
@@ -90,10 +116,10 @@ export function HealthDataProvider({ children }) {
   useEffect(() => {
     if (isLoaded) {
       saveData(moodEntries)
-      saveWater(waterEntries)
+      saveExtras(extras)
       saveToFile()
     }
-  }, [moodEntries, waterEntries, isLoaded])
+  }, [moodEntries, extras, isLoaded])
 
   async function saveToFile() {
     const handle = fileHandleRef.current
@@ -102,7 +128,7 @@ export function HealthDataProvider({ children }) {
     setFileStatus('saving')
     const success = await writeFile(handle, {
       moodEntries,
-      waterEntries,
+      ...extras,
       lastSaved: new Date().toISOString()
     })
     
@@ -138,16 +164,14 @@ export function HealthDataProvider({ children }) {
       if (data?.moodEntries) {
         setMoodEntries(data.moodEntries)
         saveData(data.moodEntries)
-        if (Array.isArray(data.waterEntries)) {
-          setWaterEntries(data.waterEntries)
-          saveWater(data.waterEntries)
-        }
+        setExtras((prev) => ({ ...prev, ...pickExtras(data) }))
         return true
       }
     }
     return false
   }
 
+  // ----- Mood -----
   const addMoodEntry = (entry) => {
     setMoodEntries([...moodEntries, entry])
   }
@@ -156,33 +180,55 @@ export function HealthDataProvider({ children }) {
     setMoodEntries(moodEntries.filter(entry => entry.id !== id))
   }
 
-  const addWaterEntry = (oz) => {
-    const now = new Date()
-    setWaterEntries(prev => [
+  // ----- Water, sleep, exercise, food -----
+  const addExtra = (key, fields) => {
+    setExtras((prev) => ({ ...prev, [key]: [...prev[key], makeEntry(fields)] }))
+  }
+
+  const deleteExtra = (key, id) => {
+    setExtras((prev) => ({ ...prev, [key]: prev[key].filter((e) => e.id !== id) }))
+  }
+
+  const updateExtra = (key, id, patch) => {
+    setExtras((prev) => ({
       ...prev,
-      {
-        id: now.getTime(),
-        oz,
-        timestamp: now.toISOString(),
-        time: now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-        date: now.toLocaleDateString(),
-      },
-    ])
+      [key]: prev[key].map((e) => (e.id === id ? { ...e, ...patch } : e)),
+    }))
   }
 
-  const deleteWaterEntry = (id) => {
-    setWaterEntries(prev => prev.filter(entry => entry.id !== id))
+  const addWaterEntry = (oz) => addExtra('waterEntries', { oz })
+  const deleteWaterEntry = (id) => deleteExtra('waterEntries', id)
+  const addSleepEntry = (hours) => addExtra('sleepEntries', { hours })
+  const deleteSleepEntry = (id) => deleteExtra('sleepEntries', id)
+  const addExerciseEntry = (minutes, activity) => addExtra('exerciseEntries', { minutes, activity })
+  const deleteExerciseEntry = (id) => deleteExtra('exerciseEntries', id)
+  const addFoodEntry = (meal, note) => addExtra('foodEntries', { meal, note })
+  const deleteFoodEntry = (id) => deleteExtra('foodEntries', id)
+  const addJournalEntry = (text) => addExtra('journalEntries', { text })
+  const deleteJournalEntry = (id) => deleteExtra('journalEntries', id)
+  const addTodo = (text) => addExtra('todoItems', { text, done: false })
+  const toggleTodo = (id) => {
+    const item = extras.todoItems.find((t) => t.id === id)
+    if (item) updateExtra('todoItems', id, { done: !item.done })
+  }
+  const deleteTodo = (id) => deleteExtra('todoItems', id)
+  const clearCompletedTodos = () => {
+    setExtras((prev) => ({ ...prev, todoItems: prev.todoItems.filter((t) => !t.done) }))
   }
 
-  const setAllData = (moodEntries, waterEntries) => {
+  // extraData is optional; any collection it leaves out keeps its current data
+  const setAllData = (moodEntries, extraData) => {
     setMoodEntries(moodEntries)
-    if (Array.isArray(waterEntries)) setWaterEntries(waterEntries)
+    const picked = pickExtras(extraData)
+    if (Object.keys(picked).length) {
+      setExtras((prev) => ({ ...prev, ...picked }))
+    }
   }
 
   const exportData = () => {
     const data = {
       moodEntries,
-      waterEntries,
+      ...extras,
       exportedAt: new Date().toISOString(),
     }
     return JSON.stringify(data, null, 2)
@@ -192,8 +238,7 @@ export function HealthDataProvider({ children }) {
     try {
       const data = JSON.parse(jsonString)
       if (data.moodEntries && Array.isArray(data.moodEntries)) {
-        // Exports made before the water tab have no waterEntries; keep current water data then
-        setAllData(data.moodEntries, data.waterEntries)
+        setAllData(data.moodEntries, data)
         return true
       }
       return false
@@ -209,9 +254,26 @@ export function HealthDataProvider({ children }) {
         moodEntries,
         addMoodEntry,
         deleteMoodEntry,
-        waterEntries,
+        waterEntries: extras.waterEntries,
         addWaterEntry,
         deleteWaterEntry,
+        sleepEntries: extras.sleepEntries,
+        addSleepEntry,
+        deleteSleepEntry,
+        exerciseEntries: extras.exerciseEntries,
+        addExerciseEntry,
+        deleteExerciseEntry,
+        foodEntries: extras.foodEntries,
+        addFoodEntry,
+        deleteFoodEntry,
+        journalEntries: extras.journalEntries,
+        addJournalEntry,
+        deleteJournalEntry,
+        todoItems: extras.todoItems,
+        addTodo,
+        toggleTodo,
+        deleteTodo,
+        clearCompletedTodos,
         exportData,
         importData,
         setAllData,
