@@ -1,6 +1,6 @@
 ## AI Tools Used
 
-**Claude AI** was the primary AI tool I used throughout the development of this project. I used it to implement the features I had thought of to my project as well as for debugging. It would automatically extend the features in my prompt without having to specifically explain every detail. Essentially, I was the designer and Claude was the worker carrying out the tasks I wanted. It would also help me organize my files and tell me what files I needed. 
+**Claude AI** was the primary AI tool I used throughout the development of this project. I used it to implement the features I had thought of to my project as well as for debugging. It would automatically extend the features in my prompt without having to specifically explain every detail. It would also help me organize my files and tell me what files I needed. Essentially, I was the designer and Claude was the worker carrying out the tasks I wanted.  
 
 ### Features Implemented
 
