@@ -21,3 +21,5 @@ Each tracker includes interactive visual elements designed to motivate users to 
 ### Deployment (Bonus)
 
 The application was deployed with Vercel, making it accessible through a public URL rather than being limited to a locally running application.
+
+https://ucr-f26-cs-205-project-base-ecru.vercel.app/
